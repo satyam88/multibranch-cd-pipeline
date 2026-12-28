@@ -7,12 +7,14 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  description: product-service in dev and prod
+  description: product-service in dev, pre-prod and prod
   sourceRepos:
     - https://github.com/satyam88/product-service-gitops.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: product-dev
+    - server: https://kubernetes.default.svc
+      namespace: product-pre-prod
     - server: https://kubernetes.default.svc
       namespace: product-prod
   clusterResourceWhitelist:

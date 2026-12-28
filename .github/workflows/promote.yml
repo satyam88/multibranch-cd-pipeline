@@ -1,14 +1,20 @@
-# Promote: copy the image that runs in dev to prod, through a pull request.
-# Merging the pull request is the production approval.
-name: promote-to-prod
+# Promote: dev -> pre-prod -> prod, always the same image, never a new build.
+# It opens a pull request. Merging the pull request is the approval.
+name: promote
 
 on:
   workflow_dispatch:
+    inputs:
+      to:
+        description: Deploy to
+        type: choice
+        options: [pre-prod, prod]
+        required: true
 
 permissions: {}
 
 concurrency:
-  group: promote-prod
+  group: promote-${{ inputs.to }}
   cancel-in-progress: false
 
 jobs:
@@ -26,22 +32,33 @@ jobs:
       - name: Open pull request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TO: ${{ inputs.to }}
         run: |
-          tag=$(yq '.image.tag' environments/dev/values.yaml)
-          digest=$(yq '.image.digest' environments/dev/values.yaml)
-          ./scripts/set-image.sh prod "$tag" "$digest"
+          # An image cannot skip an environment
+          case "$TO" in
+            pre-prod) from=dev ;;
+            prod)     from=pre-prod ;;
+            *) echo "::error::Unknown environment"; exit 1 ;;
+          esac
+          tag=$(yq '.image.tag' "environments/${from}/values.yaml")
+          digest=$(yq '.image.digest' "environments/${from}/values.yaml")
+          if [ -z "$digest" ]; then
+            echo "::error::Nothing is deployed in ${from} yet"
+            exit 1
+          fi
+          ./scripts/set-image.sh "$TO" "$tag" "$digest"
           if git diff --quiet; then
-            echo "::notice::prod already runs the same image as dev"
+            echo "::notice::${TO} already runs the same image as ${from}"
             exit 0
           fi
           # Check that the chart still renders before asking for approval
-          helm template product-service charts/product-service -f environments/prod/values.yaml > /dev/null
-          branch="promote/${tag}-${GITHUB_RUN_ID}"
+          helm template product-service charts/product-service -f "environments/${TO}/values.yaml" > /dev/null
+          branch="promote/${TO}-${tag}-${GITHUB_RUN_ID}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git commit -am "prod: deploy ${tag}"
+          git commit -am "${TO}: deploy ${tag}"
           git push origin "$branch"
           gh pr create --base main --head "$branch" \
-            --title "prod: deploy ${tag:0:11}" \
-            --body "Promotes the image that runs in dev to prod. Image: \`${digest}\`. Merging this pull request deploys it."
+            --title "${TO}: deploy ${tag:0:11}" \
+            --body "Promotes the image that runs in ${from} to ${TO}. Image: \`${digest}\`. Merging this pull request deploys it."

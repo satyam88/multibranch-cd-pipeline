@@ -6,7 +6,7 @@ The application code is in [multibranch-ci-cd-gitops-pipeline](https://github.co
 | Path | What it is |
 |---|---|
 | `charts/product-service` | Helm chart |
-| `environments/dev`, `environments/prod` | Image digest and settings of each environment |
+| `environments/dev`, `environments/pre-prod`, `environments/prod` | Image digest and settings of each environment |
 | `argocd/values.yaml` | Helm values for installing Argo CD |
 | `argocd/root-app.yaml` | The only file applied by hand; it installs everything in `argocd/apps` |
 | `platform` | Helm values for SonarQube, Nexus and the GitHub runner |
@@ -17,10 +17,11 @@ The application code is in [multibranch-ci-cd-gitops-pipeline](https://github.co
 ## Who changes what
 
 - **dev**: the CD workflow of `multibranch-ci-cd-gitops-pipeline` commits the new image digest.
-- **prod**: run the `promote-to-prod` workflow, then review and merge its pull request.
+- **pre-prod**: run the `promote` workflow with `pre-prod`, then review and merge its pull request.
+- **prod**: run the `promote` workflow with `prod`, then review and merge its pull request.
 - **rollback**: `git revert` the commit.
 
-`promote-to-prod` needs *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests*.
+`promote` needs *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests*.
 
 ## Install Argo CD
 
@@ -31,3 +32,17 @@ kubectl apply -f argocd/root-app.yaml
 ```
 
 Using a fork? Change `satyam88` everywhere: `grep -rl satyam88 .`
+
+## Install SonarQube, Nexus and the runner
+
+Create the secrets `sonarqube` and `nexus` (namespace `tools`) and `github-runner` (namespace `arc-runners`) first.
+
+```bash
+kubectl apply -f platform/storageclass.yaml -f platform/sonarqube/postgres.yaml
+helm repo add sonarqube https://SonarSource.github.io/helm-chart-sonarqube
+helm repo add stevehipwell https://stevehipwell.github.io/helm-charts/
+helm upgrade --install sonarqube sonarqube/sonarqube --version 2026.6.1001 -n tools -f platform/sonarqube/values.yaml
+helm upgrade --install nexus stevehipwell/nexus3 --version 5.28.0 -n tools -f platform/nexus/values.yaml
+helm upgrade --install arc oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set-controller --version 0.15.1 -n arc-systems --create-namespace
+helm upgrade --install product-runner oci://ghcr.io/actions/actions-runner-controller-charts/gha-runner-scale-set --version 0.15.1 -n arc-runners -f platform/runner/values.yaml
+```

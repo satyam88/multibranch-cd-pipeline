@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Writes an image tag and digest into one environment.
-# Usage: ./scripts/set-image.sh <dev|prod> <tag> <digest>
+# Usage: ./scripts/set-image.sh <dev|pre-prod|prod> <tag> <digest>
 set -euo pipefail
 
 env_name=$1

@@ -14,7 +14,7 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [product-dev, product-prod]
+          values: [product-dev, product-pre-prod, product-prod]
     resourceRules:
       - apiGroups: [""]
         apiVersions: ["v1"]

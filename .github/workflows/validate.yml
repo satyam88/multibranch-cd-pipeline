@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Lint and render the chart
         run: |
-          for env in dev prod; do
+          for env in dev pre-prod prod; do
             helm lint charts/product-service -f "environments/${env}/values.yaml"
             helm template product-service charts/product-service -f "environments/${env}/values.yaml"
           done
