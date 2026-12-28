@@ -9,7 +9,7 @@ metadata:
 spec:
   description: product-service in dev, pre-prod and prod
   sourceRepos:
-    - https://github.com/satyam88/multibranch-ci-cd-gitops-deploy.git
+    - https://github.com/satyam88/multibranch-cd-pipeline.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: product-dev

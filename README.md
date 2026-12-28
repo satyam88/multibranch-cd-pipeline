@@ -1,7 +1,7 @@
-# multibranch-ci-cd-gitops-deploy
+# multibranch-cd-pipeline
 
 What runs in the cluster is what is written here. Argo CD reads this repo and applies it.
-The application code is in [multibranch-ci-cd-gitops-pipeline](https://github.com/satyam88/multibranch-ci-cd-gitops-pipeline).
+The application code is in [multibranch-ci-pipeline](https://github.com/satyam88/multibranch-ci-pipeline).
 
 | Path | What it is |
 |---|---|
@@ -16,7 +16,7 @@ The application code is in [multibranch-ci-cd-gitops-pipeline](https://github.co
 
 ## Who changes what
 
-- **dev**: the CD workflow of `multibranch-ci-cd-gitops-pipeline` commits the new image digest.
+- **dev**: `cd.yml` looks for a new signed image every 5 minutes and commits its digest. To start it by hand: `gh workflow run cd`.
 - **pre-prod**: run the `promote` workflow with `pre-prod`, then review and merge its pull request.
 - **prod**: run the `promote` workflow with `prod`, then review and merge its pull request.
 - **rollback**: `git revert` the commit.

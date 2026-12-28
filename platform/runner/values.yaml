@@ -1,6 +1,6 @@
 # Helm values for the GitHub runner (chart gha-runner-scale-set).
 # It runs inside the cluster, so SonarQube and Nexus need no public address.
-githubConfigUrl: https://github.com/satyam88/multibranch-ci-cd-gitops-pipeline
+githubConfigUrl: https://github.com/satyam88/multibranch-ci-pipeline
 githubConfigSecret: github-runner
 
 # No job waiting = no runner pod

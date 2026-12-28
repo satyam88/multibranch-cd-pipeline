@@ -1,0 +1,89 @@
+# CD: read the newest image from GHCR -> verify the signature -> update dev in this repo.
+# Argo CD sees the Git change and deploys it. This workflow never touches the cluster.
+name: cd
+
+on:
+  schedule:
+    - cron: "*/5 * * * *" # look for a new image every 5 minutes
+  workflow_dispatch: # or start it by hand
+
+permissions: {}
+
+concurrency:
+  group: cd-dev
+  cancel-in-progress: false
+
+env:
+  CI_REPO: ${{ github.repository_owner }}/multibranch-ci-pipeline
+
+jobs:
+  deploy-dev:
+    name: Deploy to dev through GitOps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # commit the new digest to this repo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0 # the next step reads the Git history
+
+      - name: Find the newest image in GHCR
+        id: image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          commit=$(gh api "repos/${CI_REPO}/commits/main" --jq .sha)
+          tag="sha-${commit}"
+
+          # An image is deployed to dev only once, so a rollback is not undone
+          if git log --format=%s | grep -qF "dev: deploy ${tag}"; then
+            echo "::notice::Nothing new. ${tag:0:11} was already deployed to dev"
+            exit 0
+          fi
+
+          # Wait until CI has built, scanned and signed the image
+          result=$(gh api "repos/${CI_REPO}/actions/workflows/ci.yml/runs?head_sha=${commit}&event=push" --jq '.workflow_runs[0].conclusion // "running"')
+          if [ "$result" != "success" ]; then
+            echo "::notice::CI for ${tag:0:11} is not ready: ${result}"
+            exit 0
+          fi
+
+          image="ghcr.io/${CI_REPO,,}"
+          digest=$(docker buildx imagetools inspect "${image}:${tag}" --format '{{.Manifest.Digest}}')
+          echo "Found ${image}@${digest}"
+          {
+            echo "tag=${tag}"
+            echo "digest=${digest}"
+            echo "ref=${image}@${digest}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: steps.image.outputs.ref != ''
+
+      # Accept the image only if OUR ci.yml on main signed it and attached the SBOM
+      - name: Verify signature and SBOM
+        if: steps.image.outputs.ref != ''
+        env:
+          REF: ${{ steps.image.outputs.ref }}
+          IDENTITY: https://github.com/${{ env.CI_REPO }}/.github/workflows/ci.yml@refs/heads/main
+          ISSUER: https://token.actions.githubusercontent.com
+        run: |
+          cosign verify "$REF" \
+            --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" > /dev/null
+          cosign verify-attestation "$REF" --type cyclonedx \
+            --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" > /dev/null
+
+      - name: Update dev and push
+        if: steps.image.outputs.ref != ''
+        env:
+          TAG: ${{ steps.image.outputs.tag }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          ./scripts/set-image.sh dev "$TAG" "$DIGEST"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "dev: deploy ${TAG}"
+          git pull --rebase
+          git push

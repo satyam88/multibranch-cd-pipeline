@@ -6,7 +6,7 @@ metadata:
 spec:
   project: product
   source:
-    repoURL: https://github.com/satyam88/multibranch-ci-cd-gitops-deploy.git
+    repoURL: https://github.com/satyam88/multibranch-cd-pipeline.git
     targetRevision: main
     path: charts/product-service
     helm:

@@ -3,7 +3,7 @@ environment: ""
 replicaCount: 1
 
 image:
-  repository: ghcr.io/satyam88/multibranch-ci-cd-gitops-pipeline
+  repository: ghcr.io/satyam88/multibranch-ci-pipeline
   # For people to read: which Git commit this is
   tag: ""
   # What Kubernetes really pulls. Empty = nothing is deployed yet
