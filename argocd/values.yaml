@@ -1,0 +1,13 @@
+# Helm values for installing Argo CD (chart argo/argo-cd)
+# Small setup for a training cluster: features we do not use are off.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 1
+configs:
+  cm:
+    # Look for Git changes every 60 seconds
+    timeout.reconciliation: 60s
+    timeout.reconciliation.jitter: 0s

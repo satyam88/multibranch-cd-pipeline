@@ -1,0 +1,6 @@
+# The promote workflow updates image.tag and image.digest through a pull request.
+environment: prod
+replicaCount: 2
+image:
+  tag: ""
+  digest: ""

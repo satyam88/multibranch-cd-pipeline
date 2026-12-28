@@ -1,0 +1,6 @@
+# The CD workflow updates image.tag and image.digest. Do not edit them by hand.
+environment: dev
+replicaCount: 1
+image:
+  tag: ""
+  digest: ""

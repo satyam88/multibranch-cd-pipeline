@@ -1,0 +1,47 @@
+# Promote: copy the image that runs in dev to prod, through a pull request.
+# Merging the pull request is the production approval.
+name: promote-to-prod
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: promote-prod
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # push the promotion branch
+      pull-requests: write # open the pull request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(yq '.image.tag' environments/dev/values.yaml)
+          digest=$(yq '.image.digest' environments/dev/values.yaml)
+          ./scripts/set-image.sh prod "$tag" "$digest"
+          if git diff --quiet; then
+            echo "::notice::prod already runs the same image as dev"
+            exit 0
+          fi
+          # Check that the chart still renders before asking for approval
+          helm template product-service charts/product-service -f environments/prod/values.yaml > /dev/null
+          branch="promote/${tag}-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "prod: deploy ${tag}"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "prod: deploy ${tag:0:11}" \
+            --body "Promotes the image that runs in dev to prod. Image: \`${digest}\`. Merging this pull request deploys it."
