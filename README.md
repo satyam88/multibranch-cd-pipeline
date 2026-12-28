@@ -16,7 +16,7 @@ The application code is in [multibranch-ci-pipeline](https://github.com/satyam88
 
 ## Who changes what
 
-- **dev**: `cd.yml` looks for a new signed image every 5 minutes and commits its digest. To start it by hand: `gh workflow run cd`.
+- **dev**: CI starts `cd.yml`, which verifies the new signed image and commits its digest. A schedule is the backup. To start it by hand: `gh workflow run cd`.
 - **pre-prod**: run the `promote` workflow with `pre-prod`, then review and merge its pull request.
 - **prod**: run the `promote` workflow with `prod`, then review and merge its pull request.
 - **rollback**: `git revert` the commit.

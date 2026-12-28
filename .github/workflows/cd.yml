@@ -3,9 +3,9 @@
 name: cd
 
 on:
-  schedule:
-    - cron: "*/5 * * * *" # look for a new image every 5 minutes
-  workflow_dispatch: # or start it by hand
+  workflow_dispatch: # CI starts this workflow, or you start it by hand
+  schedule: # backup only: GitHub can start it late or skip it
+    - cron: "3-59/10 * * * *"
 
 permissions: {}
 
@@ -44,7 +44,11 @@ jobs:
           fi
 
           # Wait until CI has built, scanned and signed the image
-          result=$(gh api "repos/${CI_REPO}/actions/workflows/ci.yml/runs?head_sha=${commit}&event=push" --jq '.workflow_runs[0].conclusion // "running"')
+          for _ in {1..12}; do
+            result=$(gh api "repos/${CI_REPO}/actions/workflows/ci.yml/runs?head_sha=${commit}&event=push" --jq '.workflow_runs[0].conclusion // "running"')
+            if [ "$result" != "running" ]; then break; fi
+            sleep 10
+          done
           if [ "$result" != "success" ]; then
             echo "::notice::CI for ${tag:0:11} is not ready: ${result}"
             exit 0
