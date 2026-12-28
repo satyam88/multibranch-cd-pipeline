@@ -2,5 +2,5 @@
 environment: dev
 replicaCount: 1
 image:
-  tag: "sha-f09bf7f2073dd3071d6c1de916bcb9c2f6917b00"
-  digest: "sha256:0423e4f3d0d47fb698e90176ef397993883caf1c395dac0a2a5dca8988f70ca4"
+  tag: "sha-77e0f19971859e8ac1f0905b8b757cd78869fa39"
+  digest: "sha256:a86cb1cf9dbb966988ea2fdc38304e9171d0ae3259257ebd53eaae93c84495c9"
