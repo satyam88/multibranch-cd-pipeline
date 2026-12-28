@@ -1,0 +1,22 @@
+# Helm values for the chart stevehipwell/nexus3
+fullnameOverride: nexus
+
+# Admin password from the Kubernetes secret "nexus"
+rootPassword:
+  secret: nexus
+  key: password
+
+persistence:
+  enabled: true
+  size: 20Gi
+  retainDeleted: false
+
+# Smaller Java memory than the default, enough for one small team
+install4jAddVmParams: -Xms1024m -Xmx1024m -XX:MaxDirectMemorySize=1024m
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 2Gi
+  limits:
+    memory: 3Gi

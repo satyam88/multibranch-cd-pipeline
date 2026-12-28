@@ -43,9 +43,18 @@ module "eks" {
   enable_cluster_creator_admin_permissions = true
 
   addons = {
-    vpc-cni    = { before_compute = true }
-    kube-proxy = {}
-    coredns    = {}
+    vpc-cni                = { before_compute = true }
+    eks-pod-identity-agent = { before_compute = true }
+    kube-proxy             = {}
+    coredns                = {}
+
+    # Creates EBS disks for SonarQube's database and Nexus
+    aws-ebs-csi-driver = {
+      pod_identity_association = [{
+        role_arn        = aws_iam_role.ebs_csi.arn
+        service_account = "ebs-csi-controller-sa"
+      }]
+    }
   }
 
   eks_managed_node_groups = {
@@ -57,4 +66,23 @@ module "eks" {
       max_size       = 3
     }
   }
+}
+
+# ---- Permission for the EBS driver to create and delete disks ----
+resource "aws_iam_role" "ebs_csi" {
+  name = "${var.name}-ebs-csi"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "pods.eks.amazonaws.com" }
+      Action    = ["sts:AssumeRole", "sts:TagSession"]
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ebs_csi" {
+  role       = aws_iam_role.ebs_csi.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEBSCSIDriverPolicyV2"
 }

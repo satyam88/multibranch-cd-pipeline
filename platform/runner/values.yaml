@@ -1,0 +1,22 @@
+# Helm values for the GitHub runner (chart gha-runner-scale-set).
+# It runs inside the cluster, so SonarQube and Nexus need no public address.
+githubConfigUrl: https://github.com/satyam88/multibranch-ci-cd-gitops-pipeline
+githubConfigSecret: github-runner
+
+# No job waiting = no runner pod
+minRunners: 0
+maxRunners: 2
+
+template:
+  spec:
+    automountServiceAccountToken: false
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:latest
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            memory: 3Gi

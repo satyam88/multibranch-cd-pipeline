@@ -19,7 +19,7 @@ variable "kubernetes_version" {
 variable "instance_type" {
   description = "Worker node type"
   type        = string
-  default     = "t3.medium"
+  default     = "t3.large" # SonarQube and Nexus need the memory
 }
 
 variable "admin_cidrs" {

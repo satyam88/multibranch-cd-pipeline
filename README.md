@@ -1,7 +1,7 @@
 # product-service-gitops
 
 What runs in the cluster is what is written here. Argo CD reads this repo and applies it.
-The application code is in [product-service](https://github.com/satyam88/product-service).
+The application code is in [multibranch-ci-cd-gitops-pipeline](https://github.com/satyam88/multibranch-ci-cd-gitops-pipeline).
 
 | Path | What it is |
 |---|---|
@@ -9,19 +9,20 @@ The application code is in [product-service](https://github.com/satyam88/product
 | `environments/dev`, `environments/prod` | Image digest and settings of each environment |
 | `argocd/values.yaml` | Helm values for installing Argo CD |
 | `argocd/root-app.yaml` | The only file applied by hand; it installs everything in `argocd/apps` |
+| `platform` | Helm values for SonarQube, Nexus and the GitHub runner |
 | `policies` | Kyverno policy: only images signed by our CI may run |
 | `infra/terraform` | VPC and EKS cluster |
 | `scripts/set-image.sh` | Writes an image into one environment |
 
 ## Who changes what
 
-- **dev**: the CD workflow of `product-service` commits the new image digest.
+- **dev**: the CD workflow of `multibranch-ci-cd-gitops-pipeline` commits the new image digest.
 - **prod**: run the `promote-to-prod` workflow, then review and merge its pull request.
 - **rollback**: `git revert` the commit.
 
 `promote-to-prod` needs *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests*.
 
-## Install
+## Install Argo CD
 
 ```bash
 helm repo add argo https://argoproj.github.io/argo-helm

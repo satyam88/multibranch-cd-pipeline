@@ -1,0 +1,33 @@
+# Helm values for the chart sonarqube/sonarqube
+fullnameOverride: sonarqube
+
+# The free edition. It analyses the main branch only, not pull requests.
+community:
+  enabled: true
+  buildNumber: "26.12.0.136340"
+
+# All passwords come from the Kubernetes secret "sonarqube"
+monitoringPasscodeSecretName: sonarqube
+monitoringPasscodeSecretKey: passcode
+setAdminPassword:
+  passwordSecretName: sonarqube
+
+jdbcOverwrite:
+  enabled: true
+  jdbcUrl: jdbc:postgresql://sonarqube-db:5432/sonarqube
+  jdbcUsername: sonarqube
+  jdbcSecretName: sonarqube
+  jdbcSecretPasswordKey: db-password
+
+resources:
+  requests:
+    cpu: 400m
+    memory: 3Gi
+    ephemeral-storage: 1Gi
+  limits:
+    cpu: "2"
+    memory: 4Gi
+    ephemeral-storage: 5Gi
+
+tests:
+  enabled: false

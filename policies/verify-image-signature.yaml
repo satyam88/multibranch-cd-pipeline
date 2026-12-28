@@ -1,5 +1,5 @@
 # The last gate: a product-service pod starts only when its image
-# was signed by ci.yml on the main branch of our app repo.
+# was signed by ci.yml on the main branch of multibranch-ci-cd-gitops-pipeline.
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
 metadata:
@@ -21,7 +21,7 @@ spec:
         resources: ["pods"]
         operations: ["CREATE", "UPDATE"]
   matchImageReferences:
-    - glob: "ghcr.io/satyam88/product-service*"
+    - glob: "ghcr.io/satyam88/multibranch-ci-cd-gitops-pipeline*"
   validationConfigurations:
     required: true
     verifyDigest: true
@@ -32,9 +32,9 @@ spec:
         keyless:
           identities:
             - issuer: https://token.actions.githubusercontent.com
-              subject: https://github.com/satyam88/product-service/.github/workflows/ci.yml@refs/heads/main
+              subject: https://github.com/satyam88/multibranch-ci-cd-gitops-pipeline/.github/workflows/ci.yml@refs/heads/main
         ctlog:
           url: https://rekor.sigstore.dev
   validations:
     - expression: images.containers.map(image, verifyImageSignatures(image, [attestors.github])).all(count, count > 0)
-      message: This image is not signed by the product-service CI workflow.
+      message: This image is not signed by our CI workflow.
