@@ -3,7 +3,9 @@
 name: cd
 
 on:
-  workflow_dispatch: # CI starts this workflow, or you start it by hand
+  repository_dispatch: # CI starts this workflow when a new image is signed
+    types: [new-image]
+  workflow_dispatch: # or you start it by hand
   schedule: # backup only: GitHub can start it late or skip it
     - cron: "3-59/10 * * * *"
 
