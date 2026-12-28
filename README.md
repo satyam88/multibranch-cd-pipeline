@@ -1,4 +1,4 @@
-# product-service-gitops
+# multibranch-ci-cd-gitops-deploy
 
 What runs in the cluster is what is written here. Argo CD reads this repo and applies it.
 The application code is in [multibranch-ci-cd-gitops-pipeline](https://github.com/satyam88/multibranch-ci-cd-gitops-pipeline).
